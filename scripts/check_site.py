@@ -58,6 +58,13 @@ def check_site(directory=ROOT / "site"):
                     raise ValueError(f"{name}: missing local link {link}")
         if name == "index.html":
             continue
+        assets = ["player-period.css", "player-period.js"]
+        if name == "rusaoc-cup-statistics.html":
+            assets.extend(("tournaments.css", "tournaments.js"))
+        for asset in assets:
+            version = hashlib.sha256((directory / asset).read_bytes()).hexdigest()[:12]
+            if f'"{asset}?v={version}"' not in text:
+                raise ValueError(f"Update the asset URL in {name} to {asset}?v={version} to invalidate browser caches")
         seed = liquipedia.read_seed(path)
         alias_block = re.search(r'<script id="aliases" type="application/json">(.*?)</script>', text, re.S)
         if not alias_block or json.loads(alias_block[1]) != expected_aliases:
@@ -101,12 +108,6 @@ def check_site(directory=ROOT / "site"):
                 path = directory / img["path"]
                 if not path.is_file() or not tournaments.image_extension(path.read_bytes()):
                     raise ValueError(f"Missing or invalid map thumbnail: {path}")
-            for asset in ("tournaments.css", "tournaments.js"):
-                if not (directory / asset).is_file():
-                    raise ValueError(f"Missing catalogue asset: {asset}")
-                version = hashlib.sha256((directory / asset).read_bytes()).hexdigest()[:12]
-                if f'"{asset}?v={version}"' not in text:
-                    raise ValueError(f"Update the asset URL in {name} to {asset}?v={version} to invalidate browser caches")
             for idx, event in enumerate(seed["events"]):
                 if event_counts[idx] != event["players"]:
                     raise ValueError(f"{name}: inconsistent event participants")

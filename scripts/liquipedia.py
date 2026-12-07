@@ -200,7 +200,7 @@ def parse_page(title,raw):
  champions=winner_from_final(raw,teams) or winner_from_prize(s,teams)
  people.update(champions)
  declared=info.get('player_number') or info.get('team_number') or ''
- return {'cup':cup,'mode':mode,'date':info.get('date',''),'declared':int(declared) if declared.isdigit() else None,'participants':sorted(people,key=str.casefold),'champions':champions,'stats':dict(stats),'quality':quality,'source':'https://liquipedia.net/ageofempires/Rusaoc_Cup/'+str(cup)}
+ return {'cup':cup,'mode':mode,'date':info.get('edate') or info.get('date') or info.get('sdate', ''),'declared':int(declared) if declared.isdigit() else None,'participants':sorted(people,key=str.casefold),'champions':champions,'stats':dict(stats),'quality':quality,'source':'https://liquipedia.net/ageofempires/Rusaoc_Cup/'+str(cup)}
 
 
 API = "https://liquipedia.net/ageofempires/api.php"

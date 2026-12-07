@@ -30,6 +30,10 @@ def pages():
 
 
 class CatalogueTests(unittest.TestCase):
+    def test_liquipedia_dates_multiday_cup_at_its_finish(self):
+        info = "{{Infobox league|format=1v1|sdate=2025-12-31|edate=2026-01-02}}"
+        self.assertEqual(liquipedia.parse_page("Rusaoc Cup/150", info)["date"], "2026-01-02")
+
     def test_groups_qualifiers_once_without_future_prizes(self):
         events = t.prepare_events(pages(), "", sheet(), today=dt.date(2026, 11, 11))
         self.assertEqual(len(events), 1)
