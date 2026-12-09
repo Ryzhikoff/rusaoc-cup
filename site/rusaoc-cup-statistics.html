@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>Rusaoc Cup — статистика серии</title>
-  <link rel="stylesheet" href="tournaments.css?v=8b702b0b1226">
+  <link rel="stylesheet" href="tournaments.css?v=fdaada9e4966">
   <style>
     :root { color-scheme:dark; --bg:#101419; --panel:#19212a; --panel2:#202b36; --line:#34414c; --text:#f3f0e8; --muted:#aab5bd; --gold:#e9bd70; --gold2:#b98448; --blue:#8db6cd; --green:#91c9aa; --red:#e4a096; --shadow:0 20px 70px #0007; }
     * { box-sizing:border-box; }
@@ -140,6 +140,9 @@
     .drawer-aliases{margin:5px 0 0;color:var(--muted);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
     .period-active .career-title { display:none; }
     #period-method { color:var(--muted); font-size:13px; }
+    .player-period .activity-toggle { display:flex; align-items:center; min-height:40px; grid-column:1/-1; gap:8px; color:var(--text); cursor:pointer; }
+    .player-period .activity-toggle input { width:16px; height:16px; margin:0; accent-color:var(--gold); }
+    .player-period .activity-toggle input:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
   </style>
   <link rel="stylesheet" href="player-period.css?v=3e00dd1984f5">
 </head>
@@ -154,11 +157,15 @@
   <main class="wrap">
     <div id="players-view">
     <section class="player-period" id="player-period" aria-label="Период статистики игроков"></section>
+    <template id="activity-controls">
+      <label class="activity-toggle"><input id="activity-rating" type="checkbox" aria-describedby="activity-method">Рейтинг активности</label>
+      <p id="activity-method" hidden>5 очков за каждое участие и 1 очко за каждый выигранный матч. В командном матче очко получает каждый игрок победившей команды.</p>
+    </template>
     <p id="period-method" hidden>Этапы учитываются по своей дате, а если она неизвестна — по дате выпуска. Призовые относятся к дате завершения турнира. Титулы и сводные места в таблице организаторов указаны только за всё время.</p>
     <section class="summary" aria-label="Покрытие данных"><div class="metric"><small>Турниров и этапов с данными</small><strong id="event-count">—</strong><span id="event-total"></span></div><div class="metric"><small>Игроков в таблице</small><strong id="player-count">—</strong><span>уникальных строк игроков</span></div><div class="metric"><small>Участий игроков</small><strong id="entry-count">—</strong><span>по одному на игрока и турнир</span></div><div class="metric"><small>Матчей в записях игроков</small><strong id="game-count">—</strong><span>командные матчи учитываются каждому</span></div></section>
     <section class="features" aria-label="Лидеры и форматы"><div class="panel"><h2 id="leaders-heading">Лидеры серии</h2><div id="leaders"></div></div><div class="panel"><h2>Форматы турниров</h2><div id="formats"></div></div></section>
     <div class="section-head"><h2>Рейтинг игроков</h2><p>Нажмите на строку, чтобы увидеть форматы и результаты по выпускам.</p></div>
-    <section class="board" aria-label="Рейтинг игроков"><div class="toolbar"><input id="search" class="search" type="search" placeholder="Найти игрока…" aria-label="Найти игрока"><div class="sortbar"><select id="sort" aria-label="Сортировать"><option value="entries">По участиям</option><option value="titles">По титулам</option><option value="rubWon">По выигрышам · ₽</option><option value="usdWon">По выигрышам · $</option><option value="games">По числу матчей</option><option value="wins">По победам в матчах</option><option value="losses">По поражениям</option><option value="rate">По винрейту в матчах</option><option value="team">По командным участиям</option><option value="name">По имени</option></select><button id="direction" class="direction" type="button" title="Направление сортировки" aria-label="Направление сортировки">↓</button></div></div><div class="table-scroll"><table class="player-table"><thead><tr><th>#</th><th><button data-sort="name" type="button">Игрок</button></th><th><button data-sort="entries" type="button" class="sorted">Участий ↓</button></th><th class="career-title"><button data-sort="titles" type="button">Титулы</button></th><th><button data-sort="rubWon" type="button">Выигрыш · ₽</button></th><th><button data-sort="usdWon" type="button">Выигрыш · $</button></th><th><button data-sort="games" type="button">Матчей</button></th><th><button data-sort="wins" type="button">Побед в матчах</button></th><th><button data-sort="losses" type="button">Поражений</button></th><th><button data-sort="rate" type="button">Винрейт</button></th><th><button data-sort="team" type="button">Командных</button></th></tr></thead><tbody id="rows"></tbody></table></div></section>
+    <section class="board" aria-label="Рейтинг игроков"><div class="toolbar"><input id="search" class="search" type="search" placeholder="Найти игрока…" aria-label="Найти игрока"><div class="sortbar"><select id="sort" aria-label="Сортировать"><option value="entries">По участиям</option><option value="activity" hidden disabled>По рейтингу активности</option><option value="titles">По титулам</option><option value="rubWon">По выигрышам · ₽</option><option value="usdWon">По выигрышам · $</option><option value="games">По числу матчей</option><option value="wins">По победам в матчах</option><option value="losses">По поражениям</option><option value="rate">По винрейту в матчах</option><option value="team">По командным участиям</option><option value="name">По имени</option></select><button id="direction" class="direction" type="button" title="Направление сортировки" aria-label="Направление сортировки">↓</button></div></div><div class="table-scroll"><table class="player-table"><thead><tr><th>#</th><th><button data-sort="name" type="button">Игрок</button></th><th id="activity-heading" class="activity-value" hidden><button data-sort="activity" type="button">Рейтинг активности</button></th><th><button data-sort="entries" type="button" class="sorted">Участий ↓</button></th><th class="career-title"><button data-sort="titles" type="button">Титулы</button></th><th><button data-sort="rubWon" type="button">Выигрыш · ₽</button></th><th><button data-sort="usdWon" type="button">Выигрыш · $</button></th><th><button data-sort="games" type="button">Матчей</button></th><th><button data-sort="wins" type="button">Побед в матчах</button></th><th><button data-sort="losses" type="button">Поражений</button></th><th><button data-sort="rate" type="button">Винрейт</button></th><th><button data-sort="team" type="button">Командных</button></th></tr></thead><tbody id="rows"></tbody></table></div></section>
     </div>
     <section id="tournaments-view" hidden aria-label="Статистика турниров"></section>
   </main>
@@ -266,6 +273,8 @@
       if (period.active && sort==='titles') { sort='entries'; descending=true; }
       render();
     });
+    $('period-error').before($('activity-controls').content.cloneNode(true));
+    const activityRating=$('activity-rating');
     function playerStats(p,prizes,scoped) {
       const out={name:p.name,entries:p.results.length,titles:scoped?null:p.places[0],rubWon:prizes?.rubSixths??null,usdWon:prizes?.usdSixths??null,games:0,wins:0,losses:0,team:0,rate:0};
       for (const [idx,w,l,g] of p.results) { out.games+=g;out.wins+=w;out.losses+=l;if(['2v2','3v3'].includes(seed.events[idx].mode))out.team++; }
@@ -313,9 +322,18 @@
     function renderTable(all) {
       const query=$('search').value.trim().toLocaleLowerCase();
       const rows=all.filter(p=>p.name.toLocaleLowerCase().includes(query));
+      const showActivity=activityRating.checked;
+      $('activity-method').hidden=!showActivity;
+      $('activity-heading').hidden=!showActivity;
+      const activityOption=$('sort').querySelector('[value="activity"]');
+      activityOption.hidden=activityOption.disabled=!showActivity;
+      if (!showActivity && sort==='activity') { sort='entries'; descending=true; }
+      if (showActivity) {
+        for (const player of rows) player.activity=5*player.entries+player.wins;
+      }
       rows.sort((a,b)=>{if(a[sort]===null)return b[sort]===null?a.name.localeCompare(b.name,'ru'):1;if(b[sort]===null)return -1;const v=sort==='name'?a.name.localeCompare(b.name,'ru'):a[sort]-b[sort];return (descending?-v:v)||a.name.localeCompare(b.name,'ru');});
-      $('rows').innerHTML=rows.length ? rows.map((p,i)=>`<tr data-player="${esc(p.name)}"><td class="rank">${i+1}</td><td><button class="player-button" data-player="${esc(p.name)}" type="button">${playerName(p.name)}</button></td><td>${num.format(p.entries)}</td><td class="title-value career-title">${p.titles?num.format(p.titles):'<span class="muted">—</span>'}</td><td class="earnings-value">${prizeMoney(p.rubWon,'RUB')}</td><td class="earnings-value">${prizeMoney(p.usdWon,'USD')}</td><td>${num.format(p.games)}</td><td>${num.format(p.wins)}</td><td>${num.format(p.losses)}</td><td><span class="rate"><span class="rate-bar"><i style="width:${p.rate*100}%"></i></span>${p.rate===null?'—':percent(p.rate)}</span></td><td>${p.team?num.format(p.team):'<span class="muted">—</span>'}</td></tr>`).join('') : `<tr><td colspan="${period.active?10:11}" class="empty">${period.active && !all.length?'За этот период нет выступлений.':'Игроки не найдены'}</td></tr>`;
-      const labels={name:'Игрок',entries:'Участий',titles:'Титулы',rubWon:'Выигрыш · ₽',usdWon:'Выигрыш · $',games:'Матчей',wins:'Побед в матчах',losses:'Поражений',rate:'Винрейт',team:'Командных'};
+      $('rows').innerHTML=rows.length ? rows.map((p,i)=>`<tr data-player="${esc(p.name)}"><td class="rank">${i+1}</td><td><button class="player-button" data-player="${esc(p.name)}" type="button">${playerName(p.name)}</button></td>${showActivity?`<td class="activity-value title-value">${num.format(p.activity)}</td>`:''}<td>${num.format(p.entries)}</td><td class="title-value career-title">${p.titles?num.format(p.titles):'<span class="muted">—</span>'}</td><td class="earnings-value">${prizeMoney(p.rubWon,'RUB')}</td><td class="earnings-value">${prizeMoney(p.usdWon,'USD')}</td><td>${num.format(p.games)}</td><td>${num.format(p.wins)}</td><td>${num.format(p.losses)}</td><td><span class="rate"><span class="rate-bar"><i style="width:${p.rate*100}%"></i></span>${p.rate===null?'—':percent(p.rate)}</span></td><td>${p.team?num.format(p.team):'<span class="muted">—</span>'}</td></tr>`).join('') : `<tr><td colspan="${(period.active?10:11)+Number(showActivity)}" class="empty">${period.active && !all.length?'За этот период нет выступлений.':'Игроки не найдены'}</td></tr>`;
+      const labels={name:'Игрок',activity:'Рейтинг активности',entries:'Участий',titles:'Титулы',rubWon:'Выигрыш · ₽',usdWon:'Выигрыш · $',games:'Матчей',wins:'Побед в матчах',losses:'Поражений',rate:'Винрейт',team:'Командных'};
       document.querySelectorAll('[data-sort]').forEach(b=>{b.classList.toggle('sorted',b.dataset.sort===sort);b.textContent=labels[b.dataset.sort]+(b.dataset.sort===sort?(descending?' ↓':' ↑'):'');});
       $('sort').value=sort;$('direction').textContent=descending?'↓':'↑';
     }
@@ -384,6 +402,7 @@
       if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)$('about-data').close();
     });
     $('search').addEventListener('input',render);
+    activityRating.addEventListener('change',render);
     $('sort').addEventListener('change',e=>{sort=e.target.value;descending=sort!=='name';render();});
     $('direction').addEventListener('click',()=>{descending=!descending;render();});
     document.querySelector('thead').addEventListener('click',e=>{const b=e.target.closest('[data-sort]');if(!b)return;const next=b.dataset.sort;descending=next===sort?!descending:next!=='name';sort=next;render();});

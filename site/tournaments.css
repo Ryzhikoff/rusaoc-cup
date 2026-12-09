@@ -25,20 +25,27 @@
 .text-button{padding:0;border:0;background:none;color:var(--text);font-weight:700;text-align:left}
 .text-button:hover{color:var(--gold)}
 .event-link{font-size:inherit;color:var(--gold)}
-.player-table{min-width:980px;table-layout:fixed}
+.player-table{--column-scale:1;min-width:980px;table-layout:fixed}
+.player-table:has(th.activity-value:not([hidden])){--column-scale:.9;min-width:1090px}
 .player-table th,.player-table td{padding:10px 8px}
-.player-table th{width:7%;white-space:normal;overflow-wrap:anywhere;letter-spacing:.02em}
-.player-table th:first-child{width:4%}
-.player-table th:nth-child(2){width:16%}
-.player-table th:nth-child(3),.player-table th:nth-child(8){width:8%}
-.player-table th:nth-child(5){width:11%}
-.player-table th:nth-child(6),.player-table th:nth-child(10),.player-table th:last-child{width:10%}
-.player-table th:nth-child(9){width:9%}
+.player-table th{width:calc(7% * var(--column-scale));white-space:normal;overflow-wrap:anywhere;letter-spacing:.02em}
+.player-table th:first-child{width:calc(4% * var(--column-scale))}
+.player-table th:nth-child(2){width:calc(16% * var(--column-scale))}
+.player-table th:has([data-sort="entries"],[data-sort="wins"]){width:calc(8% * var(--column-scale))}
+.player-table th:has([data-sort="rubWon"]){width:calc(11% * var(--column-scale))}
+.player-table th:has([data-sort="usdWon"],[data-sort="rate"],[data-sort="team"]){width:calc(10% * var(--column-scale))}
+.player-table th:has([data-sort="losses"]){width:calc(9% * var(--column-scale))}
+.player-table th.activity-value{width:10%;overflow-wrap:normal}
 .player-table .player-button{max-width:100%}
 .player-table .player-identity>span{min-width:0;overflow-wrap:anywhere}
 .player-table .rate{gap:6px;white-space:nowrap}
 .player-table .rate-bar{width:36px;flex:0 1 36px}
 @media(max-width:1100px){.player-table th{font-size:10px;letter-spacing:0}}
+@media(max-width:360px){
+ .player-table:has(th.activity-value:not([hidden])){min-width:1040px}
+ .player-table:has(th.activity-value:not([hidden])) th:first-child{width:3%}
+ .player-table:has(th.activity-value:not([hidden])) th:nth-child(2){width:11%}
+}
 .earnings-value{white-space:nowrap;font-size:12px}
 .drawer .profile-metrics.with-prizes{grid-template-columns:repeat(3,minmax(0,1fr))}
 .drawer .profile-metrics .prize-value{font-size:17px;white-space:nowrap}
