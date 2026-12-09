@@ -121,11 +121,16 @@
     .mode-table { min-width:0; }
     .mode-table th,.mode-table td { padding:8px 6px; }
     .mode-table th:first-child,.mode-table td:first-child { text-align:left; }
+    .mode-table td.activity-value { text-align:right; }
+    @media(max-width:420px) {
+      .mode-table:has(.activity-value) th { padding-inline:2px; font-size:10px; letter-spacing:0; }
+    }
     .event-search { width:100%; margin:0 0 8px; }
     .event-list { padding:0; margin:0; list-style:none; }
     .event-list li { display:flex; align-items:center; justify-content:space-between; gap:10px; border-top:1px solid var(--line); padding:9px 0; font-size:13px; }
     .event-list small { display:block; color:var(--muted); }
     .event-list b { font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .event-totals { flex:none; text-align:right; }
     .event-list .mode-tag { display:inline-block; margin-left:5px; padding:2px 5px; border:1px solid #61717d; border-radius:5px; color:var(--blue); font-size:10px; }
     @media(max-width:800px) { .features{grid-template-columns:1fr}.summary{grid-template-columns:repeat(2,1fr)}.hero{display:block}.actions{margin-top:19px;flex-direction:row}.actions button{flex:1}.section-head{display:block}.section-head p{margin-top:5px} }
     @media(max-width:560px) { .topline{font-size:10px}.hero{padding-top:22px}.actions{flex-direction:column}.intro{font-size:14px}.summary{gap:8px}.metric{padding:12px}.metric strong{font-size:25px}.toolbar{padding:12px}.search,.sortbar{width:100%}.sortbar select{flex:1}.format-line{grid-template-columns:42px minmax(0,1fr) 94px 60px;gap:6px}.drawer{padding:20px 16px}.profile-metrics{grid-template-columns:repeat(2,1fr)} }
@@ -275,6 +280,7 @@
     });
     $('period-error').before($('activity-controls').content.cloneNode(true));
     const activityRating=$('activity-rating');
+    function activityScore(entries,wins) { return 5*entries+wins; }
     function playerStats(p,prizes,scoped) {
       const out={name:p.name,entries:p.results.length,titles:scoped?null:p.places[0],rubWon:prizes?.rubSixths??null,usdWon:prizes?.usdSixths??null,games:0,wins:0,losses:0,team:0,rate:0};
       for (const [idx,w,l,g] of p.results) { out.games+=g;out.wins+=w;out.losses+=l;if(['2v2','3v3'].includes(seed.events[idx].mode))out.team++; }
@@ -329,7 +335,7 @@
       activityOption.hidden=activityOption.disabled=!showActivity;
       if (!showActivity && sort==='activity') { sort='entries'; descending=true; }
       if (showActivity) {
-        for (const player of rows) player.activity=5*player.entries+player.wins;
+        for (const player of rows) player.activity=activityScore(player.entries,player.wins);
       }
       rows.sort((a,b)=>{if(a[sort]===null)return b[sort]===null?a.name.localeCompare(b.name,'ru'):1;if(b[sort]===null)return -1;const v=sort==='name'?a.name.localeCompare(b.name,'ru'):a[sort]-b[sort];return (descending?-v:v)||a.name.localeCompare(b.name,'ru');});
       $('rows').innerHTML=rows.length ? rows.map((p,i)=>`<tr data-player="${esc(p.name)}"><td class="rank">${i+1}</td><td><button class="player-button" data-player="${esc(p.name)}" type="button">${playerName(p.name)}</button></td>${showActivity?`<td class="activity-value title-value">${num.format(p.activity)}</td>`:''}<td>${num.format(p.entries)}</td><td class="title-value career-title">${p.titles?num.format(p.titles):'<span class="muted">—</span>'}</td><td class="earnings-value">${prizeMoney(p.rubWon,'RUB')}</td><td class="earnings-value">${prizeMoney(p.usdWon,'USD')}</td><td>${num.format(p.games)}</td><td>${num.format(p.wins)}</td><td>${num.format(p.losses)}</td><td><span class="rate"><span class="rate-bar"><i style="width:${p.rate*100}%"></i></span>${p.rate===null?'—':percent(p.rate)}</span></td><td>${p.team?num.format(p.team):'<span class="muted">—</span>'}</td></tr>`).join('') : `<tr><td colspan="${(period.active?10:11)+Number(showActivity)}" class="empty">${period.active && !all.length?'За этот период нет выступлений.':'Игроки не найдены'}</td></tr>`;
@@ -355,16 +361,42 @@
     function renderDrawer() {
       const p=drawerPlayer(); if(!p){closeDrawer();return;}
       const scoped=period.active && !drawerFromCatalog, prizes=drawerPrizes(p.name);
+      const showActivity=activityRating.checked;
       const s=playerStats(p,prizes,scoped), breakdown=modes.map(mode=>{const records=p.results.filter(r=>seed.events[r[0]].mode===mode);return {mode,entries:records.length,wins:records.reduce((n,r)=>n+r[1],0),losses:records.reduce((n,r)=>n+r[2],0),games:records.reduce((n,r)=>n+r[3],0)};});
       $('drawer-name').innerHTML=`<div><h2 id="drawer-heading">${playerName(p.name)}</h2>${aliasDetails(p.name)}${countryDetails(p.name)}<p class="drawer-sub">${scoped?`Результаты ${esc(period.label)}`:'Результаты во всех заполненных турнирах серии'}</p></div>`;
-      $('drawer-body').innerHTML=`<div class="profile-metrics with-prizes"><div><small>Участий</small><b>${s.entries}</b></div>${scoped?'':`<div><small>Титулов</small><b>${s.titles}</b></div>`}<div><small>Матчей</small><b>${s.games}</b></div><div><small>Побед</small><b>${s.wins}</b></div><div><small>Выигрыш · ₽</small><b class="prize-value">${prizeMoney(s.rubWon,'RUB')}</b></div><div><small>Выигрыш · $</small><b class="prize-value">${prizeMoney(s.usdWon,'USD')}</b></div></div>${renderPrizeDetails(prizes?.awards)}${scoped?'':`<h3>Призовые места</h3><div class="places"><span>🥇 1-е: ${p.places[0]}</span><span>🥈 2-е: ${p.places[1]}</span><span>🥉 3-е: ${p.places[2]}</span><span>4-е: ${p.places[3]}</span></div>`}<h3>По форматам</h3><div class="table-scroll"><table class="mode-table"><thead><tr><th>Формат</th><th>Участий</th><th>Матчей</th><th>Побед</th><th>Поражений</th></tr></thead><tbody>${breakdown.map(x=>`<tr><td>${x.mode}</td><td>${x.entries}</td><td>${x.games}</td><td>${x.wins}</td><td>${x.losses}</td></tr>`).join('')}</tbody></table></div><h3>Выступления по турнирам</h3><input id="event-search" class="event-search" type="search" placeholder="Найти номер турнира…" aria-label="Найти турнир"><ul class="event-list" id="event-list"></ul>`;
-      renderEvents(p,'');
-      $('event-search').addEventListener('input',e=>renderEvents(p,e.target.value));
+      $('drawer-body').innerHTML=`<div class="profile-metrics with-prizes">
+          <div><small>Участий</small><b>${s.entries}</b></div>
+          ${scoped?'':`<div><small>Титулов</small><b>${s.titles}</b></div>`}
+          <div><small>Матчей</small><b>${s.games}</b></div>
+          <div><small>Побед</small><b>${s.wins}</b></div>
+          <div><small>Выигрыш · ₽</small><b class="prize-value">${prizeMoney(s.rubWon,'RUB')}</b></div>
+          <div><small>Выигрыш · $</small><b class="prize-value">${prizeMoney(s.usdWon,'USD')}</b></div>
+          ${showActivity?`<div><small>Рейтинг активности</small><b class="activity-value title-value">${num.format(activityScore(s.entries,s.wins))}</b></div>`:''}
+        </div>
+        ${renderPrizeDetails(prizes?.awards)}${scoped?'':`<h3>Призовые места</h3><div class="places"><span>🥇 1-е: ${p.places[0]}</span><span>🥈 2-е: ${p.places[1]}</span><span>🥉 3-е: ${p.places[2]}</span><span>4-е: ${p.places[3]}</span></div>`}
+        <h3>По форматам</h3>
+        <div class="table-scroll"><table class="mode-table">
+          <thead><tr><th>Формат</th>${showActivity?'<th scope="col">Активность</th>':''}<th>Участий</th><th>Матчей</th><th>Побед</th><th>Поражений</th></tr></thead>
+          <tbody>${breakdown.map(x=>`
+            <tr><td>${x.mode}</td>${showActivity?`<td class="activity-value title-value">${num.format(activityScore(x.entries,x.wins))}</td>`:''}<td>${x.entries}</td><td>${x.games}</td><td>${x.wins}</td><td>${x.losses}</td></tr>`).join('')}</tbody>
+        </table></div>
+        <h3>Выступления по турнирам</h3>
+        <input id="event-search" class="event-search" type="search" placeholder="Найти номер турнира…" aria-label="Найти турнир"><ul class="event-list" id="event-list"></ul>`;
+      renderEvents(p,'',showActivity);
+      $('event-search').addEventListener('input',e=>renderEvents(p,e.target.value,showActivity));
     }
-    function renderEvents(p,query) {
+    function renderEvents(p,query,showActivity) {
       const q=query.trim().toLocaleLowerCase();
       const records=[...p.results].reverse().filter(r=>seed.events[r[0]].name.toLocaleLowerCase().includes(q));
-      $('event-list').innerHTML=records.length ? records.map(([idx,w,l,g])=>{const e=seed.events[idx];return `<li><div><button class="text-button event-link" type="button" data-open-tournament="${Number(e.name.match(/^Rusaoc Cup (\d+)/)?.[1])}">${esc(e.name)}</button><span class="mode-tag">${esc(e.mode)}</span><small>${p.goodgamePlacements?.[idx]?`${p.goodgamePlacements[idx]}-е место · `:''}${w} ${plural(w,'победа','победы','побед')} · ${l} ${plural(l,'поражение','поражения','поражений')}</small></div><b>${g} ${plural(g,'матч','матча','матчей')}</b></li>`;}).join('') : '<li class="muted">Нет выступлений по запросу</li>';
+      $('event-list').innerHTML=records.length ? records.map(([idx,w,l,g])=>{
+        const e=seed.events[idx];
+        const score=showActivity?activityScore(1,w):null;
+        return `<li><div><button class="text-button event-link" type="button" data-open-tournament="${Number(e.name.match(/^Rusaoc Cup (\d+)/)?.[1])}">${esc(e.name)}</button><span class="mode-tag">${esc(e.mode)}</span><small>${p.goodgamePlacements?.[idx]?`${p.goodgamePlacements[idx]}-е место · `:''}${w} ${plural(w,'победа','победы','побед')} · ${l} ${plural(l,'поражение','поражения','поражений')}</small></div>
+          <div class="event-totals">
+            <b>${g} ${plural(g,'матч','матча','матчей')}</b>
+            ${score===null?'':`<small><span class="activity-value title-value">${num.format(score)} ${plural(score,'очко','очка','очков')} активности</span></small>`}
+          </div></li>`;
+      }).join('') : '<li class="muted">Нет выступлений по запросу</li>';
     }
     function openDrawer(name,fromCatalog=false) { drawerFromCatalog=fromCatalog;selected=name;renderDrawer();$('overlay').classList.add('open');$('drawer').classList.add('open');$('drawer').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';$('close').focus(); }
     function closeDrawer() { selected=null;$('overlay').classList.remove('open');$('drawer').classList.remove('open');$('drawer').setAttribute('aria-hidden','true');syncScrollLock(); }
